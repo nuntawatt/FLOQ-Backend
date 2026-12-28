@@ -9,9 +9,12 @@ import (
 	"github.com/google/uuid"
 )
 
+// Constant
 const (
-	msgInternalServerError = "internal server error"
-	requestTimeout         = 5 * time.Second
+	requestTimeout          = 5 * time.Second
+	msgInternalServerError  = "internal server error"
+	invalidDateRangeMessage = "invalid date range"
+	dateLayout              = "2006-01-02"
 )
 
 type Handler struct {
@@ -92,12 +95,12 @@ func parseDateRange(c fiber.Ctx) (*time.Time, *time.Time, error) {
 		return nil, nil, err
 	}
 
-	from, err := time.ParseInLocation("2006-01-02", fromValue, location)
+	from, err := time.ParseInLocation(dateLayout, fromValue, location)
 	if err != nil {
 		return nil, nil, ErrInvalidDateRange
 	}
 
-	to, err := time.ParseInLocation("2006-01-02", toValue, location)
+	to, err := time.ParseInLocation(dateLayout, toValue, location)
 	if err != nil {
 		return nil, nil, ErrInvalidDateRange
 	}
@@ -134,14 +137,14 @@ func (h *Handler) GetCashflow(c fiber.Ctx) error {
 		})
 	}
 
-	from, err := time.Parse("2006-01-02", fromParam)
+	from, err := time.Parse(dateLayout, fromParam)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"message": "invalid from date format (expected YYYY-MM-DD)",
 		})
 	}
 
-	to, err := time.Parse("2006-01-02", toParam)
+	to, err := time.Parse(dateLayout, toParam)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"message": "invalid to date format (expected YYYY-MM-DD)",
@@ -167,7 +170,7 @@ func (h *Handler) GetCashflow(c fiber.Ctx) error {
 
 		if errors.Is(err, ErrInvalidCashflowDate) {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"message": "invalid date range",
+				"message": invalidDateRangeMessage,
 			})
 		}
 

@@ -13,9 +13,11 @@ import (
 	"gorm.io/gorm"
 )
 
+// Constant
 const (
-	incomeType  = "income"
-	expenseType = "expense"
+	incomeType      = "income"
+	expenseType     = "expense"
+	bangkokTimezone = "Asia/Bangkok"
 )
 
 var (
@@ -105,13 +107,13 @@ func validateDateRange(from, to *time.Time) error {
 	return nil
 }
 
-func (s *Service) GetCashflow(ctx context.Context, userID string, from time.Time, to time.Time) ([]CashflowResponse, error) {
+func (s *Service) GetCashflow(ctx context.Context, userID string, from, to time.Time) ([]CashflowResponse, error) {
 	ownerID, err := uuid.Parse(userID)
 	if err != nil {
 		return nil, ErrInvalidUserID
 	}
 
-	location, err := time.LoadLocation("Asia/Bangkok")
+	location, err := time.LoadLocation(bangkokTimezone)
 	if err != nil {
 		return nil, fmt.Errorf("load timezone: %w", err)
 	}

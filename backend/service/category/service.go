@@ -13,6 +13,8 @@ import (
 	"gorm.io/gorm"
 )
 
+const categoryOwnerCondition = "id = ? AND user_id = ?"
+
 var (
 	ErrInvalidUserID    = errors.New("invalid user id")
 	ErrCategoryNotFound = errors.New("category not found")
@@ -110,7 +112,7 @@ func (s *Service) UpdateCategories(ctx context.Context, userID, categoryID strin
 
 	result := s.db.WithContext(ctx).
 		Model(&models.Category{}).
-		Where("id = ? AND user_id = ?", id, ownerID).
+		Where(categoryOwnerCondition, id, ownerID).
 		Update("name", name)
 
 	if result.Error != nil {
@@ -124,7 +126,7 @@ func (s *Service) UpdateCategories(ctx context.Context, userID, categoryID strin
 	var category models.Category
 
 	if err := s.db.WithContext(ctx).
-		Where("id = ? AND user_id = ?", id, ownerID).
+		Where(categoryOwnerCondition, id, ownerID).
 		First(&category).Error; err != nil {
 		return nil, fmt.Errorf("get updated category: %w", err)
 	}
@@ -152,7 +154,7 @@ func (s *Service) DeleteCategories(ctx context.Context, userID, categoryID strin
 	var category models.Category
 
 	err = s.db.WithContext(ctx).
-		Where("id = ? AND user_id = ?", id, ownerID).
+		Where(categoryOwnerCondition, id, ownerID).
 		First(&category).Error
 
 	if errors.Is(err, gorm.ErrRecordNotFound) {
