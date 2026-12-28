@@ -52,7 +52,7 @@ func (h *Handler) GetSummary(c fiber.Ctx) error {
 	from, to, err := parseDateRange(c)
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "invalid date range",
+			"error": invalidDateRangeMessage,
 		})
 	}
 
@@ -63,7 +63,7 @@ func (h *Handler) GetSummary(c fiber.Ctx) error {
 	if err != nil {
 		if errors.Is(err, ErrInvalidDateRange) {
 			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-				"error": "invalid date range",
+				"error": invalidDateRangeMessage,
 			})
 		}
 
