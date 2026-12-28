@@ -7,11 +7,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-func Category(
-	app *fiber.App,
-	categoryHandler *category.Handler,
-	jwtSecret string,
-) {
+func Category(app *fiber.App, categoryHandler *category.Handler, jwtSecret string) {
 	api := app.Group("/api/v1")
 
 	protected := api.Group("", middleware.Auth(jwtSecret))

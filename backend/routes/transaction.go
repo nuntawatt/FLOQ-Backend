@@ -7,11 +7,7 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-func Transaction(
-	app *fiber.App,
-	transactionHandler *transaction.Handler,
-	jwtSecret string,
-) {
+func Transaction(app *fiber.App, transactionHandler *transaction.Handler, jwtSecret string) {
 	api := app.Group("/api/v1")
 
 	protected := api.Group("", middleware.Auth(jwtSecret))

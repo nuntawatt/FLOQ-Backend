@@ -7,14 +7,9 @@ import (
 	"github.com/gofiber/fiber/v3"
 )
 
-func User(
-	app *fiber.App,
-	userHandler *user.Handler,
-	jwtSecret string,
-) {
+func User(app *fiber.App, userHandler *user.Handler, jwtSecret string) {
 	api := app.Group("/api/v1")
 
-	// Protected routes
 	protected := api.Group("", middleware.Auth(jwtSecret))
 
 	protected.Get("/profile", userHandler.GetProfile)

@@ -7,7 +7,8 @@ import (
 )
 
 func Auth(app *fiber.App, authHandler *auth.Handler) {
-	registerHealthRoutes(app)
+
+	healthRoutes(app)
 
 	api := app.Group("/api/v1")
 

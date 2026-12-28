@@ -2,7 +2,7 @@ package routes
 
 import "github.com/gofiber/fiber/v3"
 
-func registerHealthRoutes(app *fiber.App) {
+func healthRoutes(app *fiber.App) {
 	app.Get("/health", healthCheck)
 }
 

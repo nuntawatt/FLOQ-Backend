@@ -12,9 +12,8 @@ const UserIDKey = "userID"
 
 func Auth(secret string) fiber.Handler {
 	return func(c fiber.Ctx) error {
-		// Get authorization header
-		authHeader := c.Get("Authorization")
 
+		authHeader := c.Get("Authorization")
 		parts := strings.SplitN(authHeader, " ", 2)
 
 		// Check bearer token format
