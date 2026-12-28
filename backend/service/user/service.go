@@ -27,10 +27,7 @@ func NewService(db *gorm.DB) *Service {
 	return &Service{db: db}
 }
 
-func (s *Service) GetProfile(
-	ctx context.Context,
-	userID string,
-) (*ProfileResponse, error) {
+func (s *Service) GetProfile(ctx context.Context, userID string) (*ProfileResponse, error) {
 	id, err := uuid.Parse(userID)
 	if err != nil {
 		return nil, ErrUserNotFound
@@ -88,10 +85,7 @@ func (s *Service) UpdateProfile(
 	return s.GetProfile(ctx, userID)
 }
 
-func (s *Service) DeleteUser(
-	ctx context.Context,
-	requesterID, targetID string,
-) error {
+func (s *Service) DeleteUser(ctx context.Context, requesterID, targetID string) error {
 	adminID, err := uuid.Parse(requesterID)
 	if err != nil {
 		return ErrForbidden

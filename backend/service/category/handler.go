@@ -43,7 +43,7 @@ func (h *Handler) GetCategories(c fiber.Ctx) error {
 		})
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
 	defer cancel()
 
 	result, err := h.service.GetCategories(ctx, userID)
@@ -73,7 +73,7 @@ func (h *Handler) CreateCategories(c fiber.Ctx) error {
 		return err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
 	defer cancel()
 
 	result, err := h.service.CreateCategories(ctx, userID, req)
@@ -110,7 +110,7 @@ func (h *Handler) UpdateCategories(c fiber.Ctx) error {
 		return err
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
 	defer cancel()
 
 	result, err := h.service.UpdateCategories(
@@ -147,7 +147,7 @@ func (h *Handler) DeleteCategories(c fiber.Ctx) error {
 		})
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
 	defer cancel()
 
 	err := h.service.DeleteCategories(
@@ -166,6 +166,11 @@ func (h *Handler) DeleteCategories(c fiber.Ctx) error {
 		case errors.Is(err, ErrCategoryInUse):
 			return c.Status(fiber.StatusConflict).JSON(fiber.Map{
 				"error": "category is being used",
+			})
+
+		case errors.Is(err, ErrDefaultDelete):
+			return c.Status(fiber.StatusForbidden).JSON(fiber.Map{
+				"error": "default category cannot be deleted",
 			})
 
 		default:

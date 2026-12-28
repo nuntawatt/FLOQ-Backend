@@ -17,4 +17,5 @@ func Dashboard(
 	protected := api.Group("/dashboard", middleware.Auth(jwtSecret))
 
 	protected.Get("/summary", dashboardHandler.GetSummary)
+	protected.Get("/cashflow", dashboardHandler.GetCashflow)
 }

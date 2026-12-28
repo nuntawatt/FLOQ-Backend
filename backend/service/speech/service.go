@@ -55,11 +55,7 @@ func NewService(transcriber Transcriber) *Service {
 }
 
 // Validate the audio upload and returns the transcribed text
-func (s *Service) Transcribe(
-	ctx context.Context,
-	req TranscribeRequest,
-	file io.Reader,
-) (*TranscribeResponse, error) {
+func (s *Service) Transcribe(ctx context.Context, req TranscribeRequest, file io.Reader) (*TranscribeResponse, error) {
 	if s.transcriber == nil {
 		return nil, errors.New("speech transcriber is not configured")
 	}

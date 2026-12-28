@@ -31,10 +31,7 @@ func NewService(aiClient *ai.Client, db *gorm.DB) *Service {
 	return &Service{aiClient: aiClient, db: db}
 }
 
-func (s *Service) ExtractTransaction(
-	ctx context.Context,
-	req ExtractTransactionRequest,
-) (*ExtractTransactionResponse, error) {
+func (s *Service) ExtractTransaction(ctx context.Context, req ExtractTransactionRequest) (*ExtractTransactionResponse, error) {
 
 	result, err := s.aiClient.ExtractTransaction(ctx, req.Text)
 	if err != nil {
@@ -49,11 +46,7 @@ func (s *Service) ExtractTransaction(
 	}, nil
 }
 
-func (s *Service) CreateTransaction(
-	ctx context.Context,
-	userID uuid.UUID,
-	req CreateTransactionRequest,
-) (*models.Transaction, error) {
+func (s *Service) CreateTransaction(ctx context.Context, userID uuid.UUID, req CreateTransactionRequest) (*models.Transaction, error) {
 
 	// Validate transaction type
 	if req.Type != "income" && req.Type != "expense" {

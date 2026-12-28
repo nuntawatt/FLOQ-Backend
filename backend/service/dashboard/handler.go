@@ -111,3 +111,75 @@ func parseDateRange(c fiber.Ctx) (*time.Time, *time.Time, error) {
 
 	return &from, &endDate, nil
 }
+
+func (h *Handler) GetCashflow(c fiber.Ctx) error {
+	userID, ok := c.Locals("userID").(string)
+	if !ok || userID == "" {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"message": "unauthorized",
+		})
+	}
+
+	fromParam := c.Query("from")
+	toParam := c.Query("to")
+
+	// fmt.Printf("URL: %s\n", c.OriginalURL())
+	// fmt.Printf("Query: %+v\n", c.Queries())
+	// fmt.Printf("From: %q\n", fromParam)
+	// fmt.Printf("To: %q\n", toParam)
+
+	if fromParam == "" || toParam == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"message": "from and to are required",
+		})
+	}
+
+	from, err := time.Parse("2006-01-02", fromParam)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"message": "invalid from date format (expected YYYY-MM-DD)",
+		})
+	}
+
+	to, err := time.Parse("2006-01-02", toParam)
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"message": "invalid to date format (expected YYYY-MM-DD)",
+		})
+	}
+
+	if to.Before(from) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"message": "to date must not be before from date",
+		})
+	}
+
+	ctx, cancel := context.WithTimeout(c.Context(), 5*time.Second)
+	defer cancel()
+
+	result, err := h.service.GetCashflow(ctx, userID, from, to)
+	if err != nil {
+		if errors.Is(err, ErrInvalidUserID) {
+			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+				"message": "invalid user id",
+			})
+		}
+
+		if errors.Is(err, ErrInvalidCashflowDate) {
+			return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+				"message": "invalid date range",
+			})
+		}
+
+		// fmt.Printf("GetCashflow: %v\n", err)
+
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"message": "failed to get dashboard cashflow",
+		})
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"data":    result,
+		"message": "get dashboard cashflow success",
+	})
+}

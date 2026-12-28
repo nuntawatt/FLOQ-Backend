@@ -48,11 +48,7 @@ func parseThaiDatetime(value *string) (*time.Time, error) {
 	return &parsedTime, nil
 }
 
-func (p *AIProvider) ParseSlip(
-	ctx context.Context,
-	filename, contentType string,
-	file io.Reader,
-) (*ParseSlipResponse, error) {
+func (p *AIProvider) ParseSlip(ctx context.Context, filename, contentType string, file io.Reader) (*ParseSlipResponse, error) {
 	result, err := p.client.ParseSlip(
 		ctx,
 		filename,

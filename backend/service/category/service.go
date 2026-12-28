@@ -13,13 +13,12 @@ import (
 	"gorm.io/gorm"
 )
 
-const whereIDAndUserID = "id = ? AND user_id = ?"
-
 var (
 	ErrInvalidUserID    = errors.New("invalid user id")
 	ErrCategoryNotFound = errors.New("category not found")
 	ErrCategoryInUse    = errors.New("category is being used")
 	ErrInvalidType      = errors.New("invalid category type")
+	ErrDefaultDelete    = errors.New("default category cannot be deleted")
 )
 
 type Service struct {
@@ -30,11 +29,8 @@ func NewService(db *gorm.DB) *Service {
 	return &Service{db: db}
 }
 
-// Get all categories owned by the user
-func (s *Service) GetCategories(
-	ctx context.Context,
-	userID string,
-) ([]CategoryResponse, error) {
+// Get all categories
+func (s *Service) GetCategories(ctx context.Context, userID string) ([]CategoryResponse, error) {
 	ownerID, err := uuid.Parse(userID)
 	if err != nil {
 		return nil, ErrInvalidUserID
@@ -55,9 +51,10 @@ func (s *Service) GetCategories(
 
 	for _, category := range categories {
 		result = append(result, CategoryResponse{
-			ID:   category.ID.String(),
-			Name: category.Name,
-			Type: string(category.Type),
+			ID:        category.ID.String(),
+			Name:      category.Name,
+			Type:      string(category.Type),
+			IsDefault: category.IsDefault,
 		})
 	}
 
@@ -65,11 +62,7 @@ func (s *Service) GetCategories(
 }
 
 // Create a new category
-func (s *Service) CreateCategories(
-	ctx context.Context,
-	userID string,
-	req CreateCategoryRequest,
-) (*CategoryResponse, error) {
+func (s *Service) CreateCategories(ctx context.Context, userID string, req CreateCategoryRequest) (*CategoryResponse, error) {
 	ownerID, err := uuid.Parse(userID)
 	if err != nil {
 		return nil, ErrInvalidUserID
@@ -83,9 +76,10 @@ func (s *Service) CreateCategories(
 	}
 
 	category := models.Category{
-		UserID: ownerID,
-		Name:   name,
-		Type:   enum.TransactionType(categoryType),
+		UserID:    ownerID,
+		Name:      name,
+		Type:      enum.TransactionType(categoryType),
+		IsDefault: false,
 	}
 
 	if err := s.db.WithContext(ctx).Create(&category).Error; err != nil {
@@ -93,18 +87,15 @@ func (s *Service) CreateCategories(
 	}
 
 	return &CategoryResponse{
-		ID:   category.ID.String(),
-		Name: category.Name,
-		Type: string(category.Type),
+		ID:        category.ID.String(),
+		Name:      category.Name,
+		Type:      string(category.Type),
+		IsDefault: category.IsDefault,
 	}, nil
 }
 
 // Update category name
-func (s *Service) UpdateCategories(
-	ctx context.Context,
-	userID, categoryID string,
-	req UpdateCategoryRequest,
-) (*CategoryResponse, error) {
+func (s *Service) UpdateCategories(ctx context.Context, userID, categoryID string, req UpdateCategoryRequest) (*CategoryResponse, error) {
 	ownerID, err := uuid.Parse(userID)
 	if err != nil {
 		return nil, ErrInvalidUserID
@@ -119,7 +110,7 @@ func (s *Service) UpdateCategories(
 
 	result := s.db.WithContext(ctx).
 		Model(&models.Category{}).
-		Where(whereIDAndUserID, id, ownerID).
+		Where("id = ? AND user_id = ?", id, ownerID).
 		Update("name", name)
 
 	if result.Error != nil {
@@ -133,23 +124,21 @@ func (s *Service) UpdateCategories(
 	var category models.Category
 
 	if err := s.db.WithContext(ctx).
-		Where(whereIDAndUserID, id, ownerID).
+		Where("id = ? AND user_id = ?", id, ownerID).
 		First(&category).Error; err != nil {
 		return nil, fmt.Errorf("get updated category: %w", err)
 	}
 
 	return &CategoryResponse{
-		ID:   category.ID.String(),
-		Name: category.Name,
-		Type: string(category.Type),
+		ID:        category.ID.String(),
+		Name:      category.Name,
+		Type:      string(category.Type),
+		IsDefault: category.IsDefault,
 	}, nil
 }
 
 // Delete category
-func (s *Service) DeleteCategories(
-	ctx context.Context,
-	userID, categoryID string,
-) error {
+func (s *Service) DeleteCategories(ctx context.Context, userID, categoryID string) error {
 	ownerID, err := uuid.Parse(userID)
 	if err != nil {
 		return ErrInvalidUserID
@@ -160,7 +149,24 @@ func (s *Service) DeleteCategories(
 		return ErrCategoryNotFound
 	}
 
-	// Check whether transactions use this category
+	var category models.Category
+
+	err = s.db.WithContext(ctx).
+		Where("id = ? AND user_id = ?", id, ownerID).
+		First(&category).Error
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return ErrCategoryNotFound
+	}
+
+	if err != nil {
+		return fmt.Errorf("find category: %w", err)
+	}
+
+	if category.IsDefault {
+		return ErrDefaultDelete
+	}
+
 	var count int64
 
 	err = s.db.WithContext(ctx).
@@ -177,7 +183,12 @@ func (s *Service) DeleteCategories(
 	}
 
 	result := s.db.WithContext(ctx).
-		Where(whereIDAndUserID, id, ownerID).
+		Where(
+			"id = ? AND user_id = ? AND is_default = ?",
+			id,
+			ownerID,
+			false,
+		).
 		Delete(&models.Category{})
 
 	if result.Error != nil {

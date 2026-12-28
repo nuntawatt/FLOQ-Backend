@@ -64,11 +64,7 @@ type ObjectStorage interface {
 	URL(ctx context.Context, objectKey string, ttl time.Duration) (string, error)
 }
 
-func NewService(
-	db *gorm.DB,
-	provider Provider,
-	storage ObjectStorage,
-) *Service {
+func NewService(db *gorm.DB, provider Provider, storage ObjectStorage) *Service {
 	return &Service{
 		db:       db,
 		provider: provider,
@@ -76,11 +72,7 @@ func NewService(
 	}
 }
 
-func (s *Service) ParseSlip(
-	ctx context.Context,
-	req ParseSlipRequest,
-	file io.Reader,
-) (*HybridSlipResponse, error) {
+func (s *Service) ParseSlip(ctx context.Context, req ParseSlipRequest, file io.Reader) (*HybridSlipResponse, error) {
 	if s.db == nil || s.provider == nil || s.storage == nil {
 		return nil, errors.New("service dependencies are not configured")
 	}
@@ -131,8 +123,7 @@ func (s *Service) ParseSlip(
 
 	amount, amountErr := parseAmount(ocrResult.Amount)
 	amountValid := amountErr == nil && amount.GreaterThan(decimal.Zero)
-	dateValid := ocrResult.TransactionDatetime != nil &&
-		!ocrResult.TransactionDatetime.IsZero()
+	dateValid := ocrResult.TransactionDatetime != nil && !ocrResult.TransactionDatetime.IsZero()
 	typeValid := validType(req.Type)
 
 	categoryValid := false
@@ -205,12 +196,7 @@ func validateRequest(req *ParseSlipRequest) error {
 }
 
 // uploads the image and creates the slip record
-func (s *Service) saveSlip(
-	ctx context.Context,
-	req ParseSlipRequest,
-	content []byte,
-	extension string,
-) (*models.Slip, error) {
+func (s *Service) saveSlip(ctx context.Context, req ParseSlipRequest, content []byte, extension string) (*models.Slip, error) {
 	objectKey := path.Join(
 		"slips",
 		req.UserID.String(),
@@ -252,10 +238,7 @@ func (s *Service) saveSlip(
 }
 
 // Mark OCR as processing
-func (s *Service) setProcessing(
-	ctx context.Context,
-	slipRecord *models.Slip,
-) error {
+func (s *Service) setProcessing(ctx context.Context, slipRecord *models.Slip) error {
 	err := s.db.WithContext(ctx).
 		Model(slipRecord).
 		Update("ocr_status", enum.OCRProcessing).Error
@@ -277,10 +260,7 @@ func (s *Service) setProcessing(
 }
 
 // Mark OCR as completed
-func (s *Service) setCompleted(
-	ctx context.Context,
-	slipRecord *models.Slip,
-) error {
+func (s *Service) setCompleted(ctx context.Context, slipRecord *models.Slip) error {
 	if err := s.db.WithContext(ctx).
 		Model(slipRecord).
 		Updates(map[string]interface{}{
@@ -296,15 +276,11 @@ func (s *Service) setCompleted(
 
 // reports whether the type is income or expense
 func validType(t *string) bool {
-	return t != nil &&
-		(*t == string(enum.Income) || *t == string(enum.Expense))
+	return t != nil && (*t == string(enum.Income) || *t == string(enum.Expense))
 }
 
 // reports whether the category belongs to the user and matches the type
-func (s *Service) categoryOK(
-	ctx context.Context,
-	req ParseSlipRequest,
-) (bool, error) {
+func (s *Service) categoryOK(ctx context.Context, req ParseSlipRequest) (bool, error) {
 	if req.CategoryID == nil || *req.CategoryID == uuid.Nil {
 		return false, nil
 	}
@@ -332,11 +308,7 @@ func (s *Service) categoryOK(
 }
 
 // creates the transaction and verifies the slip atomically
-func (s *Service) saveTx(
-	ctx context.Context,
-	slipRecord *models.Slip,
-	transaction *models.Transaction,
-) error {
+func (s *Service) saveTx(ctx context.Context, slipRecord *models.Slip, transaction *models.Transaction) error {
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(transaction).Error; err != nil {
 			return fmt.Errorf("create transaction: %w", err)
@@ -359,11 +331,7 @@ func (s *Service) saveTx(
 }
 
 // Mark OCR as failed and returns a review response
-func (s *Service) handleOCRFailure(
-	ctx context.Context,
-	slipRecord *models.Slip,
-	parseErr error,
-) (*HybridSlipResponse, error) {
+func (s *Service) handleOCRFailure(ctx context.Context, slipRecord *models.Slip, parseErr error) (*HybridSlipResponse, error) {
 	updateCtx, cancel := context.WithTimeout(
 		context.WithoutCancel(ctx),
 		5*time.Second,
@@ -396,17 +364,12 @@ func (s *Service) handleOCRFailure(
 }
 
 // validates size, type, format and extension.
-func validateImage(
-	file io.Reader,
-	filename, contentType string,
-) ([]byte, string, error) {
+func validateImage(file io.Reader, filename, contentType string) ([]byte, string, error) {
 	if file == nil {
 		return nil, "", errors.New("file is required")
 	}
 
-	content, err := io.ReadAll(
-		io.LimitReader(file, maxSlipSize+1),
-	)
+	content, err := io.ReadAll(io.LimitReader(file, maxSlipSize+1))
 	if err != nil {
 		return nil, "", fmt.Errorf("read slip file: %w", err)
 	}
@@ -485,10 +448,7 @@ func parseAmount(value *json.Number) (decimal.Decimal, error) {
 }
 
 // returns nil if the amount is invalid.
-func amountPointer(
-	amount decimal.Decimal,
-	err error,
-) *decimal.Decimal {
+func amountPointer(amount decimal.Decimal, err error) *decimal.Decimal {
 	if err != nil {
 		return nil
 	}
@@ -497,10 +457,7 @@ func amountPointer(
 }
 
 // GetSlip returns the user's slip with a temporary image URL.
-func (s *Service) GetSlip(
-	ctx context.Context,
-	userID, slipID uuid.UUID,
-) (*SlipResponse, error) {
+func (s *Service) GetSlip(ctx context.Context, userID, slipID uuid.UUID) (*SlipResponse, error) {
 	var slip models.Slip
 
 	err := s.db.WithContext(ctx).

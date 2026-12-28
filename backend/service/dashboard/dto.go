@@ -46,3 +46,9 @@ type RecentTransactionResponse struct {
 	Data       []RecentTransactionItem `json:"data"`
 	Pagination PaginationResponse      `json:"pagination"`
 }
+
+type CashflowResponse struct {
+	Period  string          `json:"period"`
+	Income  decimal.Decimal `json:"income"`
+	Expense decimal.Decimal `json:"expense"`
+}
