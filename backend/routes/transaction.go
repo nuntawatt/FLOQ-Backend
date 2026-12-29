@@ -2,7 +2,7 @@ package routes
 
 import (
 	"expense-tracker/middleware"
-	"expense-tracker/service/transaction"
+	"expense-tracker/services/transaction"
 
 	"github.com/gofiber/fiber/v3"
 )
