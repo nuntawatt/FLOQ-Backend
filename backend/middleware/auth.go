@@ -17,19 +17,14 @@ func Auth(secret string) fiber.Handler {
 		parts := strings.SplitN(authHeader, " ", 2)
 
 		// Check bearer token format
-		if len(parts) != 2 ||
-			!strings.EqualFold(parts[0], "Bearer") ||
-			strings.TrimSpace(parts[1]) == "" {
+		if len(parts) != 2 || !strings.EqualFold(parts[0], "Bearer") || strings.TrimSpace(parts[1]) == "" {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"message": "unauthorized",
 			})
 		}
 
 		// Validate JWT token
-		claims, err := appjwt.ValidateToken(
-			strings.TrimSpace(parts[1]),
-			secret,
-		)
+		claims, err := appjwt.ValidateToken(strings.TrimSpace(parts[1]), secret)
 		if err != nil {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
 				"message": "unauthorized",
