@@ -16,11 +16,7 @@ type MinIO struct {
 	bucket string
 }
 
-func NewMinIO(
-	ctx context.Context,
-	endpoint, accessKey, secretKey, bucket string,
-	useSSL bool,	
-) (*MinIO, error) {
+func NewMinIO(ctx context.Context, endpoint, accessKey, secretKey, bucket string, useSSL bool) (*MinIO, error) {
 	if strings.TrimSpace(endpoint) == "" {
 		return nil, fmt.Errorf("minio endpoint is required")
 	}
@@ -70,13 +66,7 @@ func (m *MinIO) ensureBucket(ctx context.Context) error {
 	return nil
 }
 
-func (m *MinIO) Upload(
-	ctx context.Context,
-	objectKey string,
-	reader io.Reader,
-	size int64,
-	contentType string,
-) error {
+func (m *MinIO) Upload(ctx context.Context, objectKey string, reader io.Reader, size int64, contentType string) error {
 	if strings.TrimSpace(objectKey) == "" {
 		return fmt.Errorf("object key is required")
 	}
@@ -111,12 +101,8 @@ func (m *MinIO) Upload(
 	return nil
 }
 
-// returns a temporary download link for the object.
-func (m *MinIO) URL(
-	ctx context.Context,
-	objectKey string,
-	ttl time.Duration,
-) (string, error) {
+// return a temporary download link for the object
+func (m *MinIO) URL(ctx context.Context, objectKey string, ttl time.Duration) (string, error) {
 	if strings.TrimSpace(objectKey) == "" {
 		return "", fmt.Errorf("object key is required")
 	}

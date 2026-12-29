@@ -31,35 +31,21 @@ func NewClient(baseURL string) *Client {
 }
 
 // Send text to the AI service to extract transaction fields
-func (c *Client) ExtractTransaction(
-	ctx context.Context,
-	text string,
-) (*ExtractResponse, error) {
+func (c *Client) ExtractTransaction(ctx context.Context, text string) (*ExtractResponse, error) {
 	jsonBody, err := json.Marshal(ExtractRequest{Text: text})
 	if err != nil {
 		return nil, fmt.Errorf("marshal request: %w", err)
 	}
 
 	var result ExtractResponse
-	if err := c.doPost(
-		ctx,
-		"/api/v1/transaction",
-		"application/json",
-		bytes.NewReader(jsonBody),
-		&result,
-	); err != nil {
+	if err := c.doPost(ctx, "/api/v1/transaction", "application/json", bytes.NewReader(jsonBody), &result); err != nil {
 		return nil, err
 	}
 
 	return &result, nil
 }
 
-func (c *Client) postMultipart(
-	ctx context.Context,
-	path, filename, contentType string,
-	file io.Reader,
-	dst any,
-) error {
+func (c *Client) postMultipart(ctx context.Context, path, filename, contentType string, file io.Reader, dst any) error {
 	if file == nil {
 		return fmt.Errorf("file reader is required")
 	}
@@ -95,18 +81,9 @@ func (c *Client) postMultipart(
 	return c.doPost(ctx, path, writer.FormDataContentType(), &body, dst)
 }
 
-func (c *Client) doPost(
-	ctx context.Context,
-	path, contentType string,
-	body io.Reader,
-	dst any,
-) error {
-	req, err := http.NewRequestWithContext(
-		ctx,
-		http.MethodPost,
-		c.baseURL+path,
-		body,
-	)
+func (c *Client) doPost(ctx context.Context, path, contentType string, body io.Reader, dst any) error {
+	
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+path, body)
 	if err != nil {
 		return fmt.Errorf("create request: %w", err)
 	}

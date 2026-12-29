@@ -65,19 +65,14 @@ func ValidateToken(tokenString, secret string) (*Claims, error) {
 
 			return []byte(secret), nil
 		},
-		golangjwt.WithValidMethods([]string{
-			golangjwt.SigningMethodHS256.Alg(),
-		}),
+		golangjwt.WithValidMethods([]string{golangjwt.SigningMethodHS256.Alg()}),
 	)
 
 	if err != nil {
 		return nil, fmt.Errorf("%w: %v", ErrToken, err)
 	}
 
-	if !token.Valid ||
-		claims.Subject == "" ||
-		claims.ExpiresAt == nil ||
-		claims.IssuedAt == nil {
+	if !token.Valid || claims.Subject == "" || claims.ExpiresAt == nil || claims.IssuedAt == nil {
 		return nil, ErrToken
 	}
 
