@@ -10,17 +10,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
     HOME=/home/appuser
 
-# System Dependencies
-# Required by OpenCV, PaddleOCR and PaddlePaddle
+# System Dependencies (OpenCV, PaddleOCR, PaddlePaddle) and Non-root User
 RUN apt-get update && apt-get install -y --no-install-recommends \
+    ca-certificates \
     libgl1 \
     libglib2.0-0 \
     libgomp1 \
-    ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
-
-# Create Non-root User
-RUN useradd --create-home --uid 1000 appuser \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --create-home --uid 1000 appuser \
     && mkdir -p /home/appuser/.paddlex \
     && chown -R appuser:appuser /home/appuser
 
