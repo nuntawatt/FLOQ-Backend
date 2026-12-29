@@ -1,0 +1,36 @@
+.env
+.env.*
+!.env.example
+
+# Go Binaries
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Build Output
+/bin/
+/dist/
+/tmp/
+
+*.test
+*.out
+coverage.html
+coverage/
+
+# Go Workspace
+go.work
+go.work.sum
+
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS Files
+.DS_Store
+Thumbs.db
+
+*.log
+tmp/
