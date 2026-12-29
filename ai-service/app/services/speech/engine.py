@@ -18,10 +18,14 @@ class SpeechEngine:
 
     def __init__(
         self,
-        model_size: str = "large-v3-turbo",
-        device: str = "cpu",
-        compute_type: str = "int8",
+        model_size: str,
+        device: str,
+        compute_type: str,
+        language: str,
+        beam_size: int,
     ) -> None:
+        self.language = language
+        self.beam_size = beam_size
         self.model = WhisperModel(
             model_size,
             device=device,
@@ -36,8 +40,8 @@ class SpeechEngine:
 
         segments, info = self.model.transcribe(
             str(path),
-            language="th",
-            beam_size=5,
+            language=self.language,
+            beam_size=self.beam_size,
             vad_filter=True,
         )
 

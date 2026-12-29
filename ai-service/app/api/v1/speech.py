@@ -7,11 +7,10 @@ from starlette.concurrency import run_in_threadpool
 
 from app.schemas.speech import SpeechTranscriptionResponse
 
-
 router = APIRouter(prefix="/speech-to-text", tags=["Speech"])
 
 MAX_AUDIO_SIZE = 25 * 1024 * 1024
-ALLOWED_AUDIO_EXTENSIONS = {
+ALLOWED_EXTENSIONS = {
     ".mp3", ".wav", ".m4a", ".mp4", ".mpeg", ".mpga", ".webm", ".ogg", ".flac"
 }
 
@@ -32,11 +31,8 @@ async def transcribe_audio(
 ) -> SpeechTranscriptionResponse:
     try:
         suffix = Path(file.filename or "").suffix.lower()
-        if suffix not in ALLOWED_AUDIO_EXTENSIONS:
-            raise HTTPException(
-                status_code=415,
-                detail="Unsupported audio format.",
-            )
+        if suffix not in ALLOWED_EXTENSIONS:
+            raise HTTPException(status_code=415, detail="Unsupported audio format.")
 
         content = await file.read(MAX_AUDIO_SIZE + 1)
         if not content:
@@ -46,17 +42,12 @@ async def transcribe_audio(
 
         service = getattr(request.app.state, "speech_service", None)
         if service is None:
-            raise HTTPException(
-                status_code=503,
-                detail="Speech service is not initialized.",
-            )
+            raise HTTPException(status_code=503, detail="Speech service is not initialized.")
 
-        async with anyio.NamedTemporaryFile(suffix=suffix) as temp_file:
-            await temp_file.write(content)
-            await temp_file.flush()
-            result = await run_in_threadpool(
-                service.transcribe, temp_file.name
-            )
+        async with anyio.NamedTemporaryFile(suffix=suffix) as tmp:
+            await tmp.write(content)
+            await tmp.flush()
+            result = await run_in_threadpool(service.transcribe, tmp.name)
 
         return SpeechTranscriptionResponse(
             text=result.text,
@@ -66,14 +57,8 @@ async def transcribe_audio(
     except HTTPException:
         raise
     except FileNotFoundError:
-        raise HTTPException(
-            status_code=400,
-            detail="Audio file could not be processed.",
-        ) from None
+        raise HTTPException(status_code=400, detail="Audio file could not be processed.") from None
     except Exception:
-        raise HTTPException(
-            status_code=500,
-            detail="Failed to transcribe the uploaded audio.",
-        ) from None
+        raise HTTPException(status_code=500, detail="Failed to transcribe the uploaded audio.") from None
     finally:
         await file.close()

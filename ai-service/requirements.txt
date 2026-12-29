@@ -15,3 +15,6 @@ av==16.1.0
 
 # Async file I/O
 anyio==4.11.0
+
+# Configuration (.env loading)
+python-dotenv==1.2.4

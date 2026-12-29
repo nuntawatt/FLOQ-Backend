@@ -1,15 +1,32 @@
 services:
+  model-init:
+    image: alpine:3.22
+    user: "0:0"
+    volumes:
+      - models:/models
+    command: ["sh", "-c", "chown -R 1000:1000 /models"]
+    restart: "no"
+
   ai-service:
     build:
       context: .
       dockerfile: Dockerfile
     container_name: expense-tracker-ai-service
     restart: unless-stopped
+    env_file: .env
     ports:
-      - "8000:8000"
+      - "${PORT}:8000"
+    volumes:
+      - models:/home/appuser/.paddlex
+    depends_on:
+      model-init:
+        condition: service_completed_successfully
     networks:
       - ai-network
 
+volumes:
+  models:
+
 networks:
   ai-network:
-    driver: bridge
+    external: true

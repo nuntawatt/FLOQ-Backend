@@ -12,19 +12,23 @@ from app.services.speech_service import SpeechService
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    ocr_engine = OCREngine()
-    ocr_engine.initialize()
-
-    app.state.ocr_service = OCRService(ocr_engine)
-    app.state.extraction_service = ExtractionService()
-    app.state.speech_service = SpeechService(
-        SpeechEngine(
-            model_size=settings.speech_model_size,
-            device=settings.speech_device,
-            compute_type=settings.speech_compute_type,
-        )
+    ocr = OCREngine(
+        device=settings.ocr_device,
+        det_model=settings.ocr_det_model,
+        rec_model=settings.ocr_rec_model,
+    )
+    ocr.initialize()
+    speech = SpeechEngine(
+        model_size=settings.speech_model_size,
+        device=settings.speech_device,
+        compute_type=settings.speech_compute_type,
+        language=settings.speech_language,
+        beam_size=settings.speech_beam_size,
     )
 
+    app.state.ocr_service = OCRService(ocr)
+    app.state.speech_service = SpeechService(speech)
+    app.state.extraction_service = ExtractionService()
     try:
         yield
     finally:

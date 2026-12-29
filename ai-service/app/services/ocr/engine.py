@@ -10,7 +10,10 @@ from app.services.ocr.types import OCRLine
 class OCREngine:
     """Handles OCR processing."""
 
-    def __init__(self) -> None:
+    def __init__(self, device: str, det_model: str, rec_model: str) -> None:
+        self._device = device
+        self._det_model = det_model
+        self._rec_model = rec_model
         self._ocr: PaddleOCR | None = None
         self._lock = Lock()
 
@@ -29,9 +32,9 @@ class OCREngine:
                 ) from exc
 
             self._ocr = PaddleOCR(
-                text_detection_model_name="PP-OCRv5_mobile_det",
-                text_recognition_model_name="th_PP-OCRv5_mobile_rec",
-                device="cpu",
+                text_detection_model_name=self._det_model,
+                text_recognition_model_name=self._rec_model,
+                device=self._device,
                 use_doc_orientation_classify=False,
                 use_doc_unwarping=False,
                 use_textline_orientation=False,
