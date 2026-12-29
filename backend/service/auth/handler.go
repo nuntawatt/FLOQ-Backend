@@ -16,10 +16,7 @@ type Handler struct {
 	validate *appvalidator.Validator
 }
 
-func NewHandler(
-	service *Service,
-	validate *appvalidator.Validator,
-) *Handler {
+func NewHandler(service *Service, validate *appvalidator.Validator) *Handler {
 	return &Handler{
 		service:  service,
 		validate: validate,

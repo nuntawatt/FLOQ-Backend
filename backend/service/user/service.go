@@ -55,11 +55,7 @@ func (s *Service) GetProfile(ctx context.Context, userID string) (*ProfileRespon
 	}, nil
 }
 
-func (s *Service) UpdateProfile(
-	ctx context.Context,
-	userID string,
-	req UpdateProfileRequest,
-) (*ProfileResponse, error) {
+func (s *Service) UpdateProfile(ctx context.Context, userID string, req UpdateProfileRequest) (*ProfileResponse, error) {
 	id, err := uuid.Parse(userID)
 	if err != nil {
 		return nil, ErrUserNotFound

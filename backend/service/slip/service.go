@@ -81,11 +81,7 @@ func (s *Service) ParseSlip(ctx context.Context, req ParseSlipRequest, file io.R
 		return nil, fmt.Errorf("%w: %w", ErrInvalidRequest, err)
 	}
 
-	content, extension, err := validateImage(
-		file,
-		req.Filename,
-		req.ContentType,
-	)
+	content, extension, err := validateImage(file, req.Filename, req.ContentType)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrInvalidImage, err)
 	}
@@ -99,12 +95,7 @@ func (s *Service) ParseSlip(ctx context.Context, req ParseSlipRequest, file io.R
 		return nil, err
 	}
 
-	ocrResult, err := s.provider.ParseSlip(
-		ctx,
-		req.Filename,
-		req.ContentType,
-		bytes.NewReader(content),
-	)
+	ocrResult, err := s.provider.ParseSlip(ctx, req.Filename, req.ContentType, bytes.NewReader(content))
 	if err != nil {
 		return s.handleOCRFailure(ctx, slipRecord, err)
 	}
@@ -156,11 +147,7 @@ func (s *Service) ParseSlip(ctx context.Context, req ParseSlipRequest, file io.R
 		TransactionDate: *ocrResult.TransactionDatetime,
 	}
 
-	if err := s.saveTx(
-		ctx,
-		slipRecord,
-		&transaction,
-	); err != nil {
+	if err := s.saveTx(ctx, slipRecord, &transaction); err != nil {
 		return nil, fmt.Errorf("auto save transaction: %w", err)
 	}
 
@@ -177,7 +164,7 @@ func (s *Service) ParseSlip(ctx context.Context, req ParseSlipRequest, file io.R
 	}, nil
 }
 
-// checks and normalizes the request
+// check and normalize the request
 func validateRequest(req *ParseSlipRequest) error {
 	if req.UserID == uuid.Nil {
 		return errors.New("invalid user ID")
@@ -197,19 +184,14 @@ func validateRequest(req *ParseSlipRequest) error {
 
 // uploads the image and creates the slip record
 func (s *Service) saveSlip(ctx context.Context, req ParseSlipRequest, content []byte, extension string) (*models.Slip, error) {
+	
 	objectKey := path.Join(
 		"slips",
 		req.UserID.String(),
 		uuid.NewString()+extension,
 	)
 
-	if err := s.storage.Upload(
-		ctx,
-		objectKey,
-		bytes.NewReader(content),
-		int64(len(content)),
-		req.ContentType,
-	); err != nil {
+	if err := s.storage.Upload(ctx, objectKey, bytes.NewReader(content), int64(len(content)), req.ContentType); err != nil {
 		return nil, fmt.Errorf("upload slip to storage: %w", err)
 	}
 
@@ -239,6 +221,7 @@ func (s *Service) saveSlip(ctx context.Context, req ParseSlipRequest, content []
 
 // Mark OCR as processing
 func (s *Service) setProcessing(ctx context.Context, slipRecord *models.Slip) error {
+	
 	err := s.db.WithContext(ctx).
 		Model(slipRecord).
 		Update("ocr_status", enum.OCRProcessing).Error
@@ -246,10 +229,7 @@ func (s *Service) setProcessing(ctx context.Context, slipRecord *models.Slip) er
 		return nil
 	}
 
-	updateCtx, cancel := context.WithTimeout(
-		context.WithoutCancel(ctx),
-		5*time.Second,
-	)
+	updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 
 	_ = s.db.WithContext(updateCtx).
@@ -261,6 +241,7 @@ func (s *Service) setProcessing(ctx context.Context, slipRecord *models.Slip) er
 
 // Mark OCR as completed
 func (s *Service) setCompleted(ctx context.Context, slipRecord *models.Slip) error {
+	
 	if err := s.db.WithContext(ctx).
 		Model(slipRecord).
 		Updates(map[string]interface{}{
@@ -281,6 +262,7 @@ func validType(t *string) bool {
 
 // reports whether the category belongs to the user and matches the type
 func (s *Service) categoryOK(ctx context.Context, req ParseSlipRequest) (bool, error) {
+	
 	if req.CategoryID == nil || *req.CategoryID == uuid.Nil {
 		return false, nil
 	}
@@ -307,8 +289,9 @@ func (s *Service) categoryOK(ctx context.Context, req ParseSlipRequest) (bool, e
 	return exists, nil
 }
 
-// creates the transaction and verifies the slip atomically
+// create the transaction and verify the slip atomically
 func (s *Service) saveTx(ctx context.Context, slipRecord *models.Slip, transaction *models.Transaction) error {
+	
 	return s.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := tx.Create(transaction).Error; err != nil {
 			return fmt.Errorf("create transaction: %w", err)
@@ -332,10 +315,8 @@ func (s *Service) saveTx(ctx context.Context, slipRecord *models.Slip, transacti
 
 // Mark OCR as failed and returns a review response
 func (s *Service) handleOCRFailure(ctx context.Context, slipRecord *models.Slip, parseErr error) (*HybridSlipResponse, error) {
-	updateCtx, cancel := context.WithTimeout(
-		context.WithoutCancel(ctx),
-		5*time.Second,
-	)
+	
+	updateCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 	defer cancel()
 
 	updateErr := s.db.WithContext(updateCtx).

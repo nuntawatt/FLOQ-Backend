@@ -35,10 +35,7 @@ func NewService(db *gorm.DB, jwtSecret string) *Service {
 	}
 }
 
-func (s *Service) Signup(
-	ctx context.Context,
-	req SignupRequest,
-) (*SignupResponse, error) {
+func (s *Service) Signup(ctx context.Context, req SignupRequest) (*SignupResponse, error) {
 
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	username := strings.TrimSpace(req.Username)
@@ -53,7 +50,7 @@ func (s *Service) Signup(
 		return nil, ErrAlreadyExists
 	}
 
-	// ถ้าไม่ใช่ Error ที่ไม่พบข้อมูล อาจจะเกิด db error ขึ้น
+	// ถ้าไม่ใช่ Error ที่ไม่พบข้อมูล อาจจะเกิด database error ขึ้น
 	if !errors.Is(err, gorm.ErrRecordNotFound) {
 		return nil, fmt.Errorf("find user by email: %w", err)
 	}
@@ -100,10 +97,7 @@ func (s *Service) Signup(
 	}, nil
 }
 
-func (s *Service) Signin(
-	ctx context.Context,
-	req SigninRequest,
-) (*SigninResponse, error) {
+func (s *Service) Signin(ctx context.Context, req SigninRequest) (*SigninResponse, error) {
 
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 

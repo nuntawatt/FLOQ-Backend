@@ -60,21 +60,12 @@ func (s *Service) Transcribe(ctx context.Context, req TranscribeRequest, file io
 		return nil, errors.New("speech transcriber is not configured")
 	}
 
-	content, mediaType, err := validateAudio(
-		file,
-		req.Filename,
-		req.ContentType,
-	)
+	content, mediaType, err := validateAudio(file, req.Filename, req.ContentType)
 	if err != nil {
 		return nil, err
 	}
 
-	result, err := s.transcriber.TranscribeSpeech(
-		ctx,
-		filepath.Base(req.Filename),
-		mediaType,
-		bytes.NewReader(content),
-	)
+	result, err := s.transcriber.TranscribeSpeech(ctx, filepath.Base(req.Filename), mediaType, bytes.NewReader(content))
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrAIUnavailable, err)
 	}
@@ -93,10 +84,7 @@ func (s *Service) Transcribe(ctx context.Context, req TranscribeRequest, file io
 	}, nil
 }
 
-func validateAudio(
-	file io.Reader,
-	filename, contentType string,
-) ([]byte, string, error) {
+func validateAudio(file io.Reader, filename, contentType string) ([]byte, string, error) {
 	if file == nil {
 		return nil, "", fmt.Errorf("%w: file is required", ErrInvalidAudio)
 	}

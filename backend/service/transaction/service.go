@@ -66,10 +66,7 @@ func (s *Service) CreateTransaction(ctx context.Context, userID uuid.UUID, req C
 	}
 
 	// Parse transaction date
-	transactionDate, err := time.Parse(
-		time.RFC3339,
-		req.TransactionDate,
-	)
+	transactionDate, err := time.Parse(time.RFC3339, req.TransactionDate)
 	if err != nil {
 		return nil, ErrInvalidTransactionDate
 	}

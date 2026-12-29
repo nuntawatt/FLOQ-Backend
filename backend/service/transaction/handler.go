@@ -22,10 +22,7 @@ type Handler struct {
 	validate *appvalidator.Validator
 }
 
-func NewHandler(
-	service *Service,
-	validate *appvalidator.Validator,
-) *Handler {
+func NewHandler(service *Service, validate *appvalidator.Validator) *Handler {
 	return &Handler{
 		service:  service,
 		validate: validate,
@@ -87,10 +84,7 @@ func (h *Handler) CreateTransaction(c fiber.Ctx) error {
 	}
 
 	// 3. Create request context with timeout
-	ctx, cancel := context.WithTimeout(
-		c.Context(),
-		requestTimeout,
-	)
+	ctx, cancel := context.WithTimeout(c.Context(), requestTimeout)
 	defer cancel()
 
 	// 4. Call service

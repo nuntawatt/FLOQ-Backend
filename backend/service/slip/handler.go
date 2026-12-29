@@ -42,7 +42,7 @@ func NewHandler(service *Service) *Handler {
 }
 
 func (h *Handler) ParseSlip(c fiber.Ctx) error {
-	// 1. Validate user ID from JWT
+	// 1. Validate userID from JWT
 	userID, ok := c.Locals("userID").(string)
 	if !ok || userID == "" {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
