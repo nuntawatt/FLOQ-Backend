@@ -144,8 +144,7 @@ func isDuplicateEmail(err error) bool {
 	var pgErr *pgconn.PgError
 
 	if errors.As(err, &pgErr) {
-		return pgErr.Code == "23505" &&
-			pgErr.ConstraintName == "uq_users_email_active"
+		return pgErr.Code == "23505" && pgErr.ConstraintName == "uq_users_email_active"
 	}
 
 	return false
